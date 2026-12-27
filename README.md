@@ -11,7 +11,9 @@ Built with **MediaPipe Holistic** for landmark extraction and a **TensorFlow/Ker
 
 ## 🎥 Demo
 
-https://github.com/user-attachments/assets/REPLACE_WITH_VIDEO_LINK
+https://github.com/user-attachments/assets/2fd86113-2628-468d-a0bc-96133cb4c942
+
+
 
 If the player above doesn't show, watch the demo here: [assets/demo.mp4](assets/demo.mp4)
 
