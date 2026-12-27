@@ -1,0 +1,26 @@
+# Dataset (~40 GB) - download from Google Drive, see README
+dataset/
+dataset - rebirth/
+kArSL/
+extracted_landmarks/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+
+# Training artifacts
+models/logs/
+models/fin
+models/metrics/test_confusion_matrix.png
+
+# Old backup copies
+webcam2.txt
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
