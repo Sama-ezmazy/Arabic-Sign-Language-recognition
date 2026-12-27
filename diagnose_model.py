@@ -41,7 +41,7 @@ def test_on_videos():
     for _, row in df.iterrows():
         sid = f"{int(row['SignID']):04d}"
         arb = str(row['Sign-Arabic']).strip()
-        id_to_label[sid] = f"{sid}_{arb}"
+        id_to_label[sid] = arb
 
     extractor = MediaPipeFeatureExtractor(static_image_mode=False)
 
@@ -139,8 +139,7 @@ def compare_landmarks():
         ret, frame = cap.read()
         if not ret:
             break
-        # flip frame like webcam.py does before showing (extractor handles BGR2RGB)
-        frame = cv2.flip(frame, 1)
+        # Unflipped, like webcam.py (it mirrors the frame only for display)
         kp = extractor.extract_landmarks_from_frame(frame)
         frames_kp.append(kp)
 

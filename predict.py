@@ -31,7 +31,7 @@ def predict_video(
 
     norm_sequence = LandmarkNormalizer.normalize_sequence(raw_sequence, target_length=config.SEQUENCE_LENGTH)
 
-    # Model input shape: (1, 30, 258)
+    # Model input shape: (1, 30, 63)
     input_tensor = np.expand_dims(norm_sequence, axis=0)
 
     # Predict

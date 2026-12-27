@@ -1,4 +1,0 @@
-python preprocess.py --dataset_dir "kArSL"
-
-python preprocess.py --dataset_dir "dataset - rebirth"
-

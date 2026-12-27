@@ -45,7 +45,8 @@ class Config:
     WEBCAM_INDEX: int = 0
     CONFIDENCE_THRESHOLD: float = 0.60
     SMOOTHING_WINDOW: int = 5
-    MODEL_FILENAME: str = "best_model_finetuned.keras"
+    BASE_MODEL_FILENAME: str = "best_model.keras"  # Written by train.py, read by finetune.py
+    MODEL_FILENAME: str = "best_model_finetuned.keras"  # Used by webcam.py, predict.py and evaluate.py
     ENCODER_FILENAME: str = "label_encoder.pkl"
 
     def __post_init__(self):

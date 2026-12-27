@@ -1,15 +1,21 @@
-opencv-python>=4.8.0
-mediapipe>=0.10.0
-tensorflow==2.10.0
-scikit-learn>=1.2.0
-numpy>=1.23.0
+# Tested with Python 3.11
+# The saved models use the Keras 2.15 format: older TensorFlow can't read it.
+tensorflow==2.15.1
+# mp.solutions (used here) is not available in newer MediaPipe releases.
+mediapipe==0.10.21
+numpy>=1.23.5,<2.0
+opencv-contrib-python>=4.8.0,<4.12
+# Same minor version as the one label_encoder.pkl was saved with.
+scikit-learn==1.9.*
 pandas>=2.0.0
+openpyxl>=3.1.0
 matplotlib>=3.7.0
 seaborn>=0.12.0
 tqdm>=4.65.0
-tf2onnx>=1.14.0
 pillow>=9.5.0
-joblib>=1.2.0
 arabic-reshaper>=3.0.0
 python-bidi>=0.4.2
-pyttsx3>=2.90
+
+# Optional, only for the ONNX export in train.py. It needs an older protobuf
+# than MediaPipe, so install it in a separate environment:
+# tf2onnx>=1.14.0

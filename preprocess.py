@@ -96,7 +96,7 @@ def run_preprocessing(
         sys.exit(1)
 
     # 2. Extract Landmarks using Multiprocessing / Sequential execution
-    print("Extracting MediaPipe Holistic landmarks...")
+    print("Extracting MediaPipe Hands landmarks...")
     tasks = [
         (s, output_landmarks_dir, sequence_length, target_fps, overwrite)
         for s in valid_samples

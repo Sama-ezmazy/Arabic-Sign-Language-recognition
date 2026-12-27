@@ -41,7 +41,7 @@ def build_sign_language_model(
 
     Args:
         sequence_length: Temporal frame count (30).
-        feature_dim: Keypoint vector length (258).
+        feature_dim: Keypoint vector length (63).
         num_classes: Number of target sign categories (56).
         lstm_units_1: Units for 1st BiLSTM layer.
         lstm_units_2: Units for 2nd BiLSTM layer.
@@ -156,7 +156,7 @@ def train_pipeline(
     )
 
     # 3. Configure Callbacks
-    model_save_path = os.path.join(models_dir, config.MODEL_FILENAME)
+    model_save_path = os.path.join(models_dir, config.BASE_MODEL_FILENAME)
     log_dir = os.path.join(config.LOGS_DIR)
 
     cb_list = [

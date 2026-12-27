@@ -1,11 +1,13 @@
 # Arabic Sign Language Recognition (Sign → Text)
 
+> 🚧 **Work in progress.** I'm still improving the model, so the results and code here will change.
+
 Real-time recognition of **Arabic Sign Language** from a webcam or a video file, translated into Arabic text.
-Built with **MediaPipe Holistic** for landmark extraction and a **TensorFlow/Keras** sequence model (Conv1D + BiLSTM + Multi-Head Self-Attention).
+Built with **MediaPipe Hands** for landmark extraction and a **TensorFlow/Keras** sequence model (Conv1D + BiLSTM + Multi-Head Self-Attention).
 
 - **303 sign classes**: words, phrases and Arabic letters (e.g. السلام عليكم، أهلاً وسهلاً، اسمي، أم، أخت …)
-- **~99.2% accuracy** on the held-out test split (macro F1 ≈ 0.993)
-- Real-time webcam app with Arabic text overlay and optional Arabic text-to-speech
+- **99.2% test accuracy** on a random split (macro F1 ≈ 0.993), see [Results](#results) for what that does and doesn't measure
+- Real-time webcam app with Arabic text overlay
 
 ---
 
@@ -24,11 +26,25 @@ If the player above doesn't show, watch the demo here: [assets/demo.mp4](assets/
 
 ## 📦 Dataset
 
-The dataset is about **40 GB**, so it is **not** in this repo. Download it from Google Drive:
+The videos are about **40 GB**, so they are **not** in this repo. Download the public datasets from their official pages below.
 
-👉 **[Dataset on Google Drive](https://drive.google.com/drive/folders/1R8ZI6a1xgRNqUThDFA-X4RT7FJh9WeRr)**
+The signs come from three sources:
 
-After downloading, put it in the project folder as `dataset/` (one subfolder per sign, holding `.mp4` clips):
+| Source | What it's used for | License |
+|---|---|---|
+| [KArSL](https://hamzah-luqman.github.io/KArSL/) (Sidig et al., 2021) | Most of the signs: letters, numbers, health, family, verbs and more | Not stated on its page, citation requested |
+| [Egyptian Sign Language](https://data.mendeley.com/datasets/39tbt2jd7r/2) (Ahmed Métwalli, 2025) | Egyptian everyday signs. The current model uses "عامل ايه" from it | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| **My own recordings** | "انا", "اسمي", "عمري" and "و رحمة الله و بركاته", recorded with `collect_data.py` | Not published |
+
+<details>
+<summary>Citations</summary>
+
+- A. A. I. Sidig, H. Luqman, S. Mahmoud, M. Mohandes. *KArSL: Arabic Sign Language Database.* ACM TALLIP, 20(1), 1–19, 2021.
+- A. Métwalli. *Egyptian Sign Language.* Mendeley Data, V2, 2025. doi: [10.17632/39tbt2jd7r.2](https://doi.org/10.17632/39tbt2jd7r.2)
+
+</details>
+
+After downloading, arrange the videos in the project folder as `dataset/` (one subfolder per sign, holding `.mp4` clips):
 
 ```
 dataset/
@@ -47,7 +63,7 @@ dataset/
 
 ### 1. Install
 
-Python 3.10 is recommended (TensorFlow 2.10).
+Use **Python 3.11** (TensorFlow 2.15). The saved models need this TensorFlow version.
 
 ```bash
 pip install -r requirements.txt
@@ -80,19 +96,21 @@ python preprocess.py --dataset_dir dataset --seq_len 30 --workers 4
 # 2. Train
 python train.py --epochs 80 --batch_size 32 --lr 0.001
 
-# 3. (optional) Fine-tune the best checkpoint
+# 3. Fine-tune it (gives a few extra epochs to the "السلام عليكم" sign)
 python finetune.py
 
 # 4. Evaluate on the test split (confusion matrix + report in models/metrics/)
 python evaluate.py
 ```
 
+`train.py` writes `models/best_model.keras`, and `finetune.py` turns it into `models/best_model_finetuned.keras`, which is the model the webcam app, `predict.py` and `evaluate.py` load. To evaluate the model before fine-tuning, run `python evaluate.py --model models/best_model.keras`.
+
 ---
 
 ## 🔬 Model Architecture
 
 ```
-Input landmarks (batch, 30 frames, features)
+Input landmarks (batch, 30 frames, 63 features)
         │
 Masking (ignores zero-padded frames)
         │
@@ -107,7 +125,7 @@ Global Average + Max Pooling
 Dense(128) → Dropout(0.4) → Softmax (303 classes)
 ```
 
-Landmarks are normalized relative to the wrist and shoulders, so predictions don't depend on where you stand or how far you are from the camera.
+Each frame is one hand: 21 landmarks × (x, y, z) = 63 features. The right hand is used when both are visible, and a left hand is mirrored. Landmarks are centred on the wrist and scaled by the hand size, so predictions depend less on where you stand or how far you are from the camera.
 
 ### Results
 
@@ -117,6 +135,14 @@ Landmarks are normalized relative to the wrist and shoulders, so predictions don
 | Macro precision | 0.994 |
 | Macro recall | 0.993 |
 | Macro F1 | 0.993 |
+
+These numbers are for the model from `train.py`, before fine-tuning, on 2,264 test clips.
+
+### Limitations
+
+- The train/test split is **random by clip**, so the same people appear in both. Accuracy on a new person is expected to be lower and hasn't been measured yet.
+- Only **one hand** is tracked, without body pose or facial expression, so signs that depend on them are harder to tell apart.
+- It recognizes isolated signs, not full sentences.
 
 ![Training curves](models/metrics/training_curves.png)
 
@@ -128,14 +154,13 @@ Landmarks are normalized relative to the wrist and shoulders, so predictions don
 ├── assets/demo.mp4             # Demo video
 ├── models/
 │   ├── best_model_finetuned.keras   # Model used by the webcam app
-│   ├── best_model.keras
-│   ├── best_model.tflite            # For mobile
+│   ├── best_model.tflite            # For mobile (before fine-tuning)
 │   ├── label_encoder.pkl
 │   ├── training_history.json
 │   └── metrics/                     # Training curves, confusion matrix, report
 ├── utils/
 │   ├── dataset_cleaner.py      # Finds corrupted / unreadable videos
-│   ├── feature_extractor.py    # MediaPipe Holistic landmark extraction
+│   ├── feature_extractor.py    # MediaPipe Hands landmark extraction
 │   ├── normalizer.py           # Spatial normalization & resampling
 │   ├── data_loader.py          # Data pipeline & augmentation
 │   ├── metrics_visualizer.py   # Plots
@@ -149,3 +174,9 @@ Landmarks are normalized relative to the wrist and shoulders, so predictions don
 ├── webcam.py                   # Real-time app
 └── requirements.txt
 ```
+
+---
+
+## 📄 License
+
+The code is released under the [MIT License](LICENSE). The datasets are not covered by it and keep their own terms.

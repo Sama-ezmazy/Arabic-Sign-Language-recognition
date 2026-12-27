@@ -2,29 +2,19 @@ import os
 import numpy as np
 import tensorflow as tf
 from tensorflow.keras import models, optimizers
-import joblib
+
+from config import config
+from utils.data_loader import DataLoader
 
 # =========================
 # PATHS
 # =========================
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_PATH = os.path.join(config.MODELS_DIR, config.BASE_MODEL_FILENAME)
+ENCODER_PATH = os.path.join(config.MODELS_DIR, config.ENCODER_FILENAME)
+OUTPUT_MODEL = os.path.join(config.MODELS_DIR, config.MODEL_FILENAME)
 
-MODEL_PATH = os.path.join(
-    BASE_DIR, "models", "best_model.keras"
-)
-
-ENCODER_PATH = os.path.join(
-    BASE_DIR, "models", "label_encoder.pkl"
-)
-
-LANDMARKS_DIR = os.path.join(
-    BASE_DIR, "extracted_landmarks", "السلام عليكم"
-)
-
-OUTPUT_MODEL = os.path.join(
-    BASE_DIR, "models", "best_model_finetuned.keras"
-)
+TARGET_CLASS = "السلام عليكم"
 
 # =========================
 # SETTINGS
@@ -48,59 +38,43 @@ print("Model loaded successfully.")
 # LOAD LABEL ENCODER
 # =========================
 
-encoder = joblib.load(ENCODER_PATH)
+encoder = DataLoader.load_label_encoder(ENCODER_PATH)
 
 classes = list(encoder.classes_)
 
-if "السلام عليكم" not in classes:
+if model.output_shape[-1] != len(classes):
     raise ValueError(
-        '"السلام عليكم" is not present in the old label encoder!'
+        f"The model has {model.output_shape[-1]} outputs but the label encoder "
+        f"has {len(classes)} classes. Re-run train.py."
     )
 
-class_id = classes.index("السلام عليكم")
+if TARGET_CLASS not in classes:
+    raise ValueError(
+        f'"{TARGET_CLASS}" is not present in the label encoder!'
+    )
 
-print(f'Class: السلام عليكم')
-print(f'Class ID: {class_id}')
+class_id = classes.index(TARGET_CLASS)
+
+print(f"Class: {TARGET_CLASS}")
+print(f"Class ID: {class_id}")
 
 # =========================
 # LOAD LANDMARKS
 # =========================
 
-X = []
-
-files = [
-    f for f in os.listdir(LANDMARKS_DIR)
-    if f.lower().endswith(".npy")
-]
-
-print(f"Found {len(files)} landmark files.")
-
-for filename in files:
-
-    path = os.path.join(LANDMARKS_DIR, filename)
-
-    sequence = np.load(path)
-
-    if sequence.shape != (30, 63):
-        print(
-            f"[WARNING] Skipping {filename} "
-            f"because shape is {sequence.shape}"
-        )
-        continue
-
-    X.append(sequence)
-
-if len(X) == 0:
-    raise ValueError("No valid landmark samples found.")
-
-X = np.array(X, dtype=np.float32)
-
-# Same label for all samples
-y = np.full(
-    shape=(len(X),),
-    fill_value=class_id,
-    dtype=np.int32
+# Same split as train.py / evaluate.py, using only the training part, so the
+# test samples stay unseen.
+data = DataLoader(
+    config.EXTRACTED_LANDMARKS_DIR, sequence_length=config.SEQUENCE_LENGTH
+).prepare_data_splits(
+    val_split=config.VAL_SPLIT, test_split=config.TEST_SPLIT, random_seed=config.RANDOM_SEED
 )
+
+if data["classes"] != [str(c) for c in classes]:
+    raise ValueError("Landmark classes don't match the label encoder. Re-run train.py.")
+
+mask = data["y_train"] == class_id
+X, y = data["X_train"][mask], data["y_train"][mask]
 
 print(f"X shape: {X.shape}")
 print(f"y shape: {y.shape}")

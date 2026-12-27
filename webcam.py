@@ -242,7 +242,7 @@ class RealTimeSignRecognizer:
             model_complexity=1,
             min_detection_confidence=0.5,
             min_tracking_confidence=0.5,
-        ) as holistic:
+        ) as hands:
 
             no_hand_counter = 0
 
@@ -256,7 +256,7 @@ class RealTimeSignRecognizer:
                 # ── 1. MediaPipe inference (ONE call per frame) ───────────────
                 img_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                 img_rgb.flags.writeable = False
-                results = holistic.process(img_rgb)
+                results = hands.process(img_rgb)
                 img_rgb.flags.writeable = True
 
                 self._draw_landmarks(frame, results)
